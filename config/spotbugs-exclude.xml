@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs + FindSecBugs exclusions. Every entry names its classes and bug pattern and says why it is safe.
+  Listed and reviewed in internal/security/STATIC_ANALYSIS.md. Adding, widening or removing an entry is an
+  approval gate (see AGENTS.md): add nothing without a justification here.
+-->
+<FindBugsFilter>
+    <!-- The CPU fixes AES-CBC for the password, with its random challenge as the vector. The message runs inside TLS, and
+         the server answers every failure in the same way.
+         Approved by the maintainer on 2026-12-24. -->
+    <Match>
+        <Class name="com.monindo.protocol.s7comm.plus.Legitimation"/>
+        <Bug pattern="CIPHER_INTEGRITY,PADDING_ORACLE,STATIC_IV"/>
+    </Match>
+  <!-- S7comm-plus without TLS: the protocol fixes AES on single blocks inside its own mode, with its own tag, and published
+       constants. Approved by the maintainer on 2026-12-24. -->
+  <Match>
+    <Class name="com.monindo.protocol.s7comm.plus.SessionKeys"/>
+    <Bug pattern="ECB_MODE,CIPHER_INTEGRITY,HARD_CODE_KEY"/>
+  </Match>
+  <Match>
+    <Class name="com.monindo.protocol.s7comm.plus.Present"/>
+    <Bug pattern="HARD_CODE_KEY"/>
+  </Match>
+</FindBugsFilter>

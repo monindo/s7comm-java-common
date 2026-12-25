@@ -1,0 +1,1 @@
+{"entries":[{"value":0,"name":"STOP"},{"value":1,"name":"warm restart"},{"value":2,"name":"RUN"},{"value":3,"name":"hot restart"},{"value":4,"name":"HOLD"},{"value":6,"name":"cold restart"},{"value":9,"name":"RUN, redundant"},{"value":11,"name":"link-up"},{"value":12,"name":"update"}]}

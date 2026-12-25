@@ -1,0 +1,1 @@
+{"entries":[{"value":1,"name":"STOP, update"},{"value":2,"name":"STOP, memory reset"},{"value":3,"name":"STOP, initialisation"},{"value":4,"name":"STOP"},{"value":5,"name":"start-up, warm restart"},{"value":7,"name":"start-up, hot restart"},{"value":8,"name":"RUN"},{"value":10,"name":"HOLD"},{"value":13,"name":"defective"}]}

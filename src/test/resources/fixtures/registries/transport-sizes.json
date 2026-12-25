@@ -1,0 +1,1 @@
+{"entries":[{"value":0,"name":"none"},{"value":3,"name":"BIT, length in bits"},{"value":4,"name":"BYTE, WORD or DWORD, length in bits"},{"value":5,"name":"INTEGER, length in bits"},{"value":6,"name":"DINTEGER, length in octets"},{"value":7,"name":"REAL, length in octets"},{"value":9,"name":"OCTET STRING, length in octets"}]}

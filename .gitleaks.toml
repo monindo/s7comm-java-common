@@ -1,0 +1,7 @@
+# Settings of the secret scan (gitleaks).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Published test vectors of the session key, and public keys. No key of a real CPU or person"
+paths = ['''^(.*/)?src/test/resources/fixtures/regression/session-key\.json$''']
