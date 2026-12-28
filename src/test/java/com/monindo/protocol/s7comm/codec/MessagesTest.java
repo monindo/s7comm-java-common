@@ -124,6 +124,18 @@ class MessagesTest {
         // REAL and octet strings count octets.
         assertThat(Variables.readResult(job.answer(0, hex("0401"), hex("ff070004 01020304")),
                 List.of(Item.octets(S7Area.MARKERS, 0, 0, 4)))).hasSize(1);
+        // The answer has the transport size of the element size: CHAR, WORD, INT, DWORD, DINT, REAL, two of each.
+        List<Item> sizes = java.util.stream.IntStream.of(3, 4, 5, 6, 7, 8).mapToObj(e -> new Item(e, 2, 1, 0x84, 0)).toList();
+        Pdu all = Variables.readAnswer(Variables.read(sizes), sizes.stream()
+                .map(i -> DataItem.success(i, S7Data.of(new byte[i.valueOctets()]))).toList());
+        assertThat(all.data()).isEqualTo(hex("ff090002 0000 ff040020 00000000 ff050020 00000000"
+                + "ff040040 0000000000000000 ff040040 0000000000000000 ff070008 0000000000000000"));
+        assertThat(Variables.readResult(all, sizes)).extracting(DataItem::size).containsExactly(DataItem.OCTET_STRING,
+                DataItem.BYTE, DataItem.INTEGER, DataItem.BYTE, DataItem.BYTE, DataItem.REAL);
+        // A request keeps the size that every device takes.
+        assertThat(DataItem.request(sizes.get(5), hex("00000000")).size()).isEqualTo(DataItem.BYTE);
+        assertThat(Variables.readResult(job.answer(0, hex("0401"), hex("ff060004 01020304")),
+                List.of(Item.octets(S7Area.MARKERS, 0, 0, 4))).get(0).size()).isEqualTo(DataItem.DINTEGER);
         for (String[] bad : new String[][] {{"0402", "ff040018 01020300 0a000000"}, {"0503", ""}, {"0403", "ff040018 0102"},
             {"0403", "ff040010 0102 0a000000 ff030001 01"}, {"0403", "ff040018 01020300 0a000000 ff030001 01 0000"},
             {"0403", "ff0b0018 01020300 0a000000 ff030001 01"}}) {
@@ -152,9 +164,12 @@ class MessagesTest {
                 .isEqualTo(hex("32070000 0002 0008 0008 0001120411440100 ff090004 00110000"));
         UserData first = request.answer(5, hex("0102"), true);
         assertThat(UserData.decode(first.pdu(2))).isEqualTo(first);
-        UserData next = UserData.decode(first.next().pdu(3));
+        UserData next = UserData.decode(first.next(3));
         assertThat(next.sequence()).isEqualTo(5);
-        assertThat(next.pdu(3).parameters().hex()).isEqualTo("000112081244010500000000");
+        assertThat(first.next(3).parameters().hex()).isEqualTo("000112081244010500000000");
+        assertThat(first.next(3).data().hex()).isEqualTo("0a000000");
+        // The sequence number does not choose the form: the next part of an answer with 0 is no first request.
+        assertThat(request.answer(0, hex("0102"), true).next(3).parameters().hex()).isEqualTo("000112081244010000000000");
         UserData refused = UserData.decode(request.refuse(0xD401).pdu(2));
         assertThat(refused.error()).isEqualTo(0xD401);
         assertThat(refused.code()).isEqualTo(ReturnCode.NOT_FOUND);

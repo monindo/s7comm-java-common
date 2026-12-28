@@ -39,7 +39,7 @@ public final class Blocks {
      * Decodes the counts.
      *
      * @param d the data
-     * @return the number of blocks of each type that the CPU lists
+     * @return the number of blocks of each type that the CPU lists; a type without a {@link BlockType} is left out
      * @throws MalformedMessageException if the data does not fit
      */
     public static Map<BlockType, Integer> counts(S7Data d) {
@@ -47,7 +47,13 @@ public final class Blocks {
         Reader r = new Reader(d);
         while (r.remaining() > 0) {
             r.skip(1);
-            m.put(BlockType.ofCode(r.u8()), r.u16());
+            int code = r.u8();
+            int count = r.u16();
+            for (BlockType t : BlockType.values()) {
+                if (t.code() == code) {
+                    m.put(t, count);
+                }
+            }
         }
         return m;
     }

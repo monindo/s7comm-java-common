@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.monindo.protocol.s7comm.kb.Requirement;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -47,13 +49,37 @@ class AddressTest {
             "MB2097151:WORD | OFFSET | 2", "MBx | OFFSET | 2", "DB1.DBX0 | BIT | 8", "DB1.DBX0.8 | BIT | 8",
             "DB1.DBW0.1 | BIT | 8", "DB1.DBB0:NOPE | TYPE | 9", "DB1.DBB0: | TYPE | 9",
             "DB1.DBB0:STRING[255] | LENGTH | 15", "DB1.DBB0:STRING[ | LENGTH | 16", "DB1.DBB0:BYTE[0] | COUNT | 13",
-            "DB1.DBB0:STRING[4][0] | COUNT | 18", "DB1.DBB0; | COUNT | 8", "T5.1 | BIT | 2", "PX0.0 | SIZE | 1",
+            "DB1.DBB0:STRING[4][0] | COUNT | 18", "DB1.DBB0; | COUNT | 8", "T5.1 | BIT | 2", "P0.0 | SIZE | 1", "PI0.0 | SIZE | 2",
+            "PX0 | BIT | 3",
             "'  MBx' | OFFSET | 4"})
     void aMistakeHasAPartAndAPosition(String text, S7AddressException.Part part, int position) {
         assertThatThrownBy(() -> S7Address.parse(text)).isInstanceOfSatisfying(S7AddressException.class, e -> {
             assertThat(e.part()).isEqualTo(part);
             assertThat(e.position()).hasValue(position);
         });
+    }
+
+    @Test
+    void theTextOfAnAddressReadsBack() {
+        for (S7Area area : S7Area.values()) {
+            int db = area == S7Area.DATA_BLOCK ? 1 : 0;
+            S7Type numbered = area == S7Area.TIMERS ? S7Type.TIMER : S7Type.COUNTER;
+            List<S7Type> types = Arrays.stream(S7Type.values()).filter(t -> area.numbered() ? t == numbered
+                    : t != S7Type.TIMER && t != S7Type.COUNTER).toList();
+            for (S7Type type : types) {
+                for (int count : new int[] {1, 8}) {
+                    S7Address a = new S7Address(area, db, 3, type == S7Type.BOOL ? 5 : 0, type, type.hasLength() ? 9 : 0,
+                            count);
+                    assertThat(S7Address.parse(a.toString())).as(a.toString()).isEqualTo(a);
+                }
+            }
+        }
+        // A bit of the periphery keeps its letter. The letter of the direction is not kept.
+        S7Address bit = new S7Address(S7Area.PERIPHERY, 0, 4, 7, S7Type.BOOL, 0, 1);
+        assertThat(bit).hasToString("PX4.7");
+        assertThat(S7Address.parse("pix4.7")).isEqualTo(bit);
+        assertThat(S7Address.parse("PQX4.7")).isEqualTo(bit);
+        assertThat(S7Address.parse("PAX4.7")).isEqualTo(bit);
     }
 
     @Test

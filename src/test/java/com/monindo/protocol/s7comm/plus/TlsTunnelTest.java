@@ -2,11 +2,13 @@ package com.monindo.protocol.s7comm.plus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.monindo.protocol.s7comm.S7Data;
 import com.monindo.protocol.s7comm.kb.Requirement;
 import com.monindo.protocol.s7comm.transport.TlsTunnel;
 import com.monindo.protocol.s7comm.wire.PlusWire;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import javax.net.ssl.SSLException;
 import org.junit.jupiter.api.Test;
@@ -70,6 +72,17 @@ class TlsTunnelTest {
             assertThat(mine.length()).isEqualTo(32);
             assertThat(t[1].export(Legitimation.LABEL, Legitimation.SECRET)).isEqualTo(mine);
         }
+    }
+
+    @Test
+    @Requirement({"SEC-RES-003"})
+    void nothingIsSentBeforeTheSessionIsThere() throws Exception {
+        TlsTunnel early = new TlsTunnel(() -> PlusWire.engine(true), toServer::add, () -> established++);
+        early.start();
+        // Without the refusal the caller would never come back.
+        assertTimeoutPreemptively(Duration.ofSeconds(10),
+                () -> assertThatThrownBy(() -> early.send(S7Data.ofHex("0102"))).isInstanceOf(SSLException.class));
+        assertThat(established).isZero();
     }
 
     @Test

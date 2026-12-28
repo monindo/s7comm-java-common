@@ -184,6 +184,10 @@ class ServicesTest {
         assertThat(Blocks.list(BlockType.DB, Blocks.list(List.of(e)))).containsExactly(e);
         assertThat(Blocks.counts(Blocks.counts(Map.of(BlockType.DB, 3)))).containsEntry(BlockType.DB, 3)
                 .containsEntry(BlockType.OB, 0);
+        // A count of a type that has no name here does not hide the other counts.
+        assertThat(Blocks.counts(S7Data.ofHex("303900023041000330380001"))).containsOnly(Map.entry(BlockType.DB, 3),
+                Map.entry(BlockType.OB, 1));
+        assertThatThrownBy(() -> Blocks.counts(S7Data.ofHex("304100"))).isInstanceOf(MalformedMessageException.class);
         assertThat(Blocks.listRequest(Blocks.listRequest(BlockType.FC))).isEqualTo(BlockType.FC);
         assertThat(Blocks.infoRequest(Blocks.infoRequest(BlockType.FB, 65_535)))
                 .isEqualTo(new BlockEntry(BlockType.FB, 65_535, 0, 0));

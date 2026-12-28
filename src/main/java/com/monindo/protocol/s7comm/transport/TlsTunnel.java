@@ -58,9 +58,13 @@ public final class TlsTunnel {
      * Encrypts and sends octets.
      *
      * @param octets the octets
-     * @throws SSLException if the session ended
+     * @throws SSLException if the session is not established yet, or if it ended
      */
     public void send(S7Data octets) throws SSLException {
+        if (!done) {
+            // Before the end of the handshake the engine takes no data: the loop below would never end.
+            throw new SSLException("the TLS session is not established");
+        }
         ByteBuffer in = ByteBuffer.wrap(octets.bytes());
         Writer w = new Writer();
         while (in.hasRemaining()) {

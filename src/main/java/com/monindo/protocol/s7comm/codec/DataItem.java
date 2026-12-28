@@ -19,13 +19,24 @@ public record DataItem(ReturnCode code, int size, S7Data data) {
     public static final int BIT = 3;
     /** Transport size of octets and words; the length counts bits. */
     public static final int BYTE = 4;
+    /** Transport size of integers of 16 bits; the length counts bits. */
+    public static final int INTEGER = 5;
+    /** Transport size of integers of 32 bits; the length counts octets. */
+    public static final int DINTEGER = 6;
+    /** Transport size of floating point numbers; the length counts octets. */
+    public static final int REAL = 7;
     /** Transport size of an octet string; the length counts octets. */
     public static final int OCTET_STRING = 9;
+
+    private static final int ELEMENT_CHAR = 3;
+    private static final int ELEMENT_INT = 5;
+    private static final int ELEMENT_REAL = 8;
 
     private static final ReturnCode NONE = new ReturnCode(0);
 
     /**
-     * The data of a request.
+     * The data of a request. Its transport size is {@link #BIT} for a bit, an octet string for timers and counters, and
+     * {@link #BYTE} for every other element size.
      *
      * @param item the address item
      * @param data the octets
@@ -36,14 +47,22 @@ public record DataItem(ReturnCode code, int size, S7Data data) {
     }
 
     /**
-     * A successful result.
+     * A successful result. Its transport size follows the element size of the item: an octet string for characters,
+     * timers and counters, {@link #INTEGER} for {@code INT} and {@link #REAL} for {@code REAL}. The other element sizes
+     * have {@link #BIT} or {@link #BYTE}.
      *
      * @param item the address item
      * @param data the octets
      * @return the data item
      */
     public static DataItem success(Item item, S7Data data) {
-        return new DataItem(ReturnCode.SUCCESS, sizeOf(item), data);
+        int size = !item.ranges().isEmpty() ? OCTET_STRING : switch (item.size()) {
+            case ELEMENT_CHAR -> OCTET_STRING;
+            case ELEMENT_INT -> INTEGER;
+            case ELEMENT_REAL -> REAL;
+            default -> sizeOf(item);
+        };
+        return new DataItem(ReturnCode.SUCCESS, size, data);
     }
 
     /**
@@ -71,7 +90,7 @@ public record DataItem(ReturnCode code, int size, S7Data data) {
      * @param last {@code true} for the last item, which has no fill octet
      */
     public void encode(Writer w, boolean last) {
-        int length = size == BIT ? data.length() : size == BYTE || size == 5 ? data.length() * 8 : data.length();
+        int length = size == BIT ? data.length() : size == BYTE || size == INTEGER ? data.length() * 8 : data.length();
         w.u8(code.code()).u8(size).u16(length).octets(data);
         if (!last && data.length() % 2 != 0) {
             w.u8(0);
@@ -93,8 +112,8 @@ public record DataItem(ReturnCode code, int size, S7Data data) {
             return failure(code); // Some servers give a length here, but send no octets.
         }
         int octets = switch (size) {
-            case BIT, BYTE, 5 -> (length + 7) / 8;
-            case 0, 6, 7, OCTET_STRING -> length;
+            case BIT, BYTE, INTEGER -> (length + 7) / 8;
+            case 0, DINTEGER, REAL, OCTET_STRING -> length;
             default -> throw new MalformedMessageException("unknown transport size");
         };
         S7Data data = r.octets(octets);

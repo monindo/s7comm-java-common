@@ -2,6 +2,16 @@
 
 The most important changes of each version, the most recent first.
 
+## 0.2.1 - 2026-12-27
+
+- Fix: a sparse array of S7comm-plus decodes with every type of element. Before, only texts and octets did.
+- Fix: the request for the next part of a user-data answer always has the long form of the parameters, also after the sequence number 0.
+- Fix: the count of blocks leaves out a block type without a `BlockType`. Before, the whole answer was refused.
+- The TLS tunnel refuses data before the end of the handshake. Before, such a call never came back.
+- Fix: `S7Address.parse` reads a bit of the periphery, `PX0.1`. The text of every address now reads back.
+- `DataItem.success` gives the values of `CHAR`, `INT` and `REAL` elements the transport sizes 9, 5 and 7. New constants
+  `DataItem.INTEGER`, `DINTEGER` and `REAL`.
+
 ## 0.2.0 - 2026-12-25
 
 First version.

@@ -286,9 +286,10 @@ public record PlusValue(int shape, int type, List<Object> elements, List<Long> k
                 return new PlusValue(shape, type, l, List.of());
             }
             case SPARSE -> {
-                if (type != BLOB && type != WSTRING) {
-                    throw new MalformedMessageException("sparse array of an unknown type");
+                if (type == NULL) {
+                    throw new MalformedMessageException("sparse array without a type");
                 }
+                // Each element takes its key and at least one octet: the message bounds the count.
                 List<Long> keys = new ArrayList<>();
                 long key;
                 while ((key = Vlq.u32(r)) != 0) {

@@ -26,7 +26,9 @@ import java.util.Optional;
  *
  * <p>The German letters {@code E}, {@code A} and {@code Z} are also accepted. The letter after the area gives the size:
  * {@code X} or nothing for a bit, {@code B}, {@code W} and {@code D}. A type of another size than 1, 2 or 4 octets goes
- * with {@code B}.
+ * with {@code B}. In the periphery the letter is always there, also for a bit: {@code PX0.1} or {@code PIX0.1}.
+ *
+ * <p>{@link #toString()} gives a text that {@link #parse(String)} reads back to the same address.
  *
  * <p>A data block with optimized access has no absolute addresses. The CPU refuses to read it.
  * {@snippet class=JavadocSnippetsTest region=addresses}
@@ -385,7 +387,7 @@ public record S7Address(S7Area area, int dataBlock, int start, int bit, S7Type t
         }
 
         String size() {
-            String letter = oneOf(part == Part.SIZE && s.regionMatches(true, where(Part.AREA), "P", 0, 1) ? "BWD" : "XBWD");
+            String letter = oneOf("XBWD");
             check(!letter.isEmpty(), "missing size letter");
             return letter;
         }

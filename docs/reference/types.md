@@ -16,7 +16,7 @@ Reference. How to write an address, and which Java value each data type has.
 | `T5`, `C5` | Timer 5, counter 5 |
 
 The German letters `E`, `A` and `Z` also work, for inputs, outputs and counters. A type of another size than 1, 2 or 4 octets
-goes with `B`.
+goes with `B`. A bit of the periphery needs the letter `X`: `PX0.1` or `PIX0.1`.
 
 ## Data types
 

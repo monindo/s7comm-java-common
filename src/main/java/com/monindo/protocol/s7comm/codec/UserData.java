@@ -52,9 +52,16 @@ public record UserData(int kind, int group, int subfunction, int sequence, int u
                 data.length() == 0 ? ReturnCode.NOT_FOUND : ReturnCode.SUCCESS, data);
     }
 
-    /** {@return the request for the next part of this answer} */
-    public UserData next() {
-        return new UserData(REQUEST, group, subfunction, sequence, 0, false, 0, ReturnCode.NOT_FOUND, S7Data.empty());
+    /**
+     * The request for the next part of this answer. Its parameters have the long form, whatever the sequence number of
+     * the answer is: only that form asks for a next part.
+     *
+     * @param reference the reference
+     * @return the PDU of the request
+     */
+    public Pdu next(int reference) {
+        return new UserData(REQUEST, group, subfunction, sequence, 0, false, 0, ReturnCode.NOT_FOUND, S7Data.empty())
+                .pdu(reference, false);
     }
 
     /**
@@ -101,7 +108,10 @@ public record UserData(int kind, int group, int subfunction, int sequence, int u
      */
     public Pdu pdu(int reference) {
         // A first request has the short form: it follows no answer.
-        boolean brief = kind == REQUEST && sequence == 0;
+        return pdu(reference, kind == REQUEST && sequence == 0);
+    }
+
+    private Pdu pdu(int reference, boolean brief) {
         Writer p = new Writer().u8(0).u8(1).u8(0x12).u8(brief ? 4 : 8).u8(brief ? 0x11 : 0x12).u8(kind << 4 | group)
                 .u8(subfunction).u8(sequence);
         if (!brief) {

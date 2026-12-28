@@ -39,7 +39,7 @@ class PlusCodecTest {
     }
 
     private static Reader reader(String hex) {
-        return new Reader(S7Data.ofHex(hex));
+        return new Reader(S7Data.ofHex(hex.replace(" ", "")));
     }
 
     @ParameterizedTest
@@ -222,6 +222,30 @@ class PlusCodecTest {
         assertThat(PlusTypes.of(150)).isEqualTo(S7Type.WORD);
         assertThat(PlusTypes.of(161)).isEqualTo(S7Type.INT);
         assertThat(PlusTypes.of(255)).isNull();
+    }
+
+    @Test
+    @Requirement({"REQ-PLUS-010"})
+    void sparseArraysOfEachType() {
+        PlusValue texts = PlusValue.decode(reader("4015 8809 026162 8807 0163 00"));
+        assertThat(texts.shape()).isEqualTo(PlusValue.SPARSE);
+        assertThat(texts.keys()).containsExactly(1033L, 1031L);
+        assertThat(texts.elements()).containsExactly(S7Data.ofHex("6162"), S7Data.ofHex("63"));
+        PlusValue numbers = PlusValue.decode(reader("4004 01 8768 05 00 00"));
+        assertThat(numbers.type()).isEqualTo(PlusValue.UDINT);
+        assertThat(numbers.keys()).containsExactly(1L, 5L);
+        assertThat(numbers.asNumbers()).containsExactly(1_000L, 0L);
+        assertThat(PlusValue.decode(reader("4008 02 7f 00")).asNumbers()).containsExactly(-1L);
+        assertThat(PlusValue.decode(reader("4003 03 0102 00")).asNumbers()).containsExactly(0x0102L);
+        assertThat(PlusValue.decode(reader("4017 01 00000010 00 00")).asStruct().id()).isEqualTo(0x10);
+        assertThat(PlusValue.decode(reader("4004 00")).elements()).isEmpty();
+        for (String octets : List.of("401588090261628807016300", "4004018768050000", "4008027f00", "400303010200", "400400")) {
+            assertThat(hex(PlusValue.decode(reader(octets))::encode)).isEqualTo(octets);
+        }
+        for (String octets : List.of("4000 00", "4016 01 00 00", "4004 01", "4004 01 8768", "4015 01 05 61 00")) {
+            assertThatThrownBy(() -> PlusValue.decode(reader(octets))).as(octets)
+                    .isInstanceOf(MalformedMessageException.class);
+        }
     }
 
     @Test
