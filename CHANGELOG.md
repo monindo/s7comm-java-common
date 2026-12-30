@@ -2,6 +2,10 @@
 
 The most important changes of each version, the most recent first.
 
+## 0.2.2 - 2026-12-30
+
+- An I/O thread that ends on an error now gives a `HANDLER_ERROR` event, "the I/O thread ended". Before, its channels closed without an event.
+
 ## 0.2.1 - 2026-12-27
 
 - Fix: a sparse array of S7comm-plus decodes with every type of element. Before, only texts and octets did.

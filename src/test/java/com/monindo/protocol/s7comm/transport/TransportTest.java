@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.monindo.protocol.s7comm.S7Data;
+import com.monindo.protocol.s7comm.diagnostics.DiagnosticEvent;
 import com.monindo.protocol.s7comm.support.Diagnostics;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -250,6 +251,34 @@ class TransportTest {
                 loop.execute(() -> alive.complete(null));
                 get(alive);
             }
+        }
+    }
+
+    @Test
+    @Requirement("SEC-LIFE-001")
+    void aLoopThatEndsOnAnErrorSaysSoAndClosesItsChannels() throws Exception {
+        LinkedBlockingQueue<DiagnosticEvent> events = new LinkedBlockingQueue<>();
+        Thread.UncaughtExceptionHandler before = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            // The test expects the error: it prints nothing.
+        });
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            EventLoop loop = EventLoop.start("test", new Diagnostics(events::add, Runnable::run));
+            Sink sink = new Sink();
+            connect(loop, server.getLocalPort(), sink);
+            get(sink.connected);
+            loop.execute(() -> {
+                throw new StackOverflowError("test");
+            });
+            assertThat(get(sink.closed)).isEqualTo("closed");
+            DiagnosticEvent event = events.poll(5, TimeUnit.SECONDS);
+            assertThat(event).isNotNull();
+            assertThat(event.type()).isEqualTo(DiagnosticEvent.Type.HANDLER_ERROR);
+            assertThat(event.detail()).startsWith("the I/O thread ended: java.lang.StackOverflowError");
+            assertThatThrownBy(() -> loop.execute(() -> {
+            })).isInstanceOf(RejectedExecutionException.class);
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before);
         }
     }
 

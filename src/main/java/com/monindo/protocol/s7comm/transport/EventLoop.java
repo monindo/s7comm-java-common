@@ -215,6 +215,10 @@ public final class EventLoop implements AutoCloseable {
             }
         } catch (IOException e) {
             diagnostics.emit(DiagnosticEvent.Type.NETWORK_ERROR, "", "selector failed: " + e.getMessage());
+        } catch (RuntimeException | Error e) {
+            // The channels close below. Without this event, nothing tells the application why they did.
+            diagnostics.emit(DiagnosticEvent.Type.HANDLER_ERROR, "", "the I/O thread ended: " + e);
+            throw e;
         } finally {
             closing = true;
             shutdown();
